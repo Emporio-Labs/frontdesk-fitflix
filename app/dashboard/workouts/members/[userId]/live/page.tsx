@@ -276,7 +276,7 @@ export default function MemberLiveWorkoutPage() {
                 className="h-11"
               />
               <p className="text-[11px] text-muted-foreground">
-                Missed logging a session? Pick the past date it happened (up to 7 days back; older dates need an admin).
+                Missed logging a session? Pick the past date it happened.
               </p>
             </div>
             <Button
