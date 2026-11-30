@@ -31,7 +31,9 @@ import {
   IconShoppingCart,
 } from '@tabler/icons-react'
 import { GrantGraceDialog } from '@/components/grant-grace-dialog'
-import { useUser } from '@/hooks/use-users'
+import { useUser, useUserPhoneHistory } from '@/hooks/use-users'
+import { useAuth } from '@/hooks/use-auth'
+import { AmendPhoneDialog } from '@/components/users/amend-phone-dialog'
 import { MemberWorkoutJourney } from '@/components/workouts/member-workout-journey'
 import { MemberWorkoutPlanCard } from '@/components/workouts/member-workout-plan-card'
 import { useTrainers, useAssignTrainerToUser } from '@/hooks/use-trainers'
@@ -245,6 +247,10 @@ export default function UserDetailPage() {
 
   const { data: user, isLoading, isError } = useUser(userId)
   const { data: rawProfile } = useOnboardingProfile(userId)
+  const { role } = useAuth()
+  const canAmendPhone = role === 'super_admin' || role === 'clinic_admin'
+  const canViewPhoneHistory = canAmendPhone || role === 'staff'
+  const { data: phoneHistory = [] } = useUserPhoneHistory(userId, canViewPhoneHistory)
 
   useEffect(() => {
     if (process.env.NEXT_PUBLIC_DEBUG_AUTH === '1' && rawProfile) {
@@ -426,9 +432,12 @@ export default function UserDetailPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <IconPhone className="w-4 h-4 text-gray-500" />
-                  <div>
-                    <p className="text-sm text-gray-500">Phone</p>
-                    <p className="font-medium">{user.phone || 'N/A'}</p>
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <div>
+                      <p className="text-sm text-gray-500">Phone</p>
+                      <p className="font-medium">{user.phone || 'N/A'}</p>
+                    </div>
+                    {canAmendPhone && <AmendPhoneDialog user={user} />}
                   </div>
                 </div>
                 <div>
@@ -455,6 +464,47 @@ export default function UserDetailPage() {
               person from their member record instead. Renders nothing when
               there is no consented activity. */}
           <InterestSummary userId={userId} />
+
+          {canViewPhoneHistory && phoneHistory.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Mobile Number Amendment History</CardTitle>
+                <CardDescription>
+                  Immutable audit log of verified mobile number changes for this member.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Old Number</TableHead>
+                      <TableHead>New Number</TableHead>
+                      <TableHead>Method</TableHead>
+                      <TableHead>Reason</TableHead>
+                      <TableHead>Date</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {phoneHistory.map((entry, idx) => (
+                      <TableRow key={entry._id || entry.id || idx}>
+                        <TableCell className="font-mono text-xs">{entry.oldPhone || '—'}</TableCell>
+                        <TableCell className="font-mono text-xs font-medium">{entry.newPhone}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline" className="text-xs">
+                            {entry.method === 'ADMIN_OVERRIDE' ? 'Admin Override' : 'Customer OTP'}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-sm">{entry.reason}</TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {entry.createdAt ? new Date(entry.createdAt).toLocaleString() : '—'}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          )}
 
           <AssignedTrainerSection
             userId={userId}

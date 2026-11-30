@@ -22,6 +22,8 @@ import {
 import { IconEdit } from '@tabler/icons-react'
 import { User, UpdateUserPayload } from '@/lib/services/user.service'
 import { useUpdateUser } from '@/hooks/use-users'
+import { useAuth } from '@/hooks/use-auth'
+import { AmendPhoneDialog } from '@/components/users/amend-phone-dialog'
 
 const GENDER_OPTIONS = ['Male', 'Female', 'Other']
 
@@ -59,6 +61,8 @@ export function EditUserDialog({
 
   const [errors, setErrors] = useState<Record<string, string>>({})
   const updateUser = useUpdateUser()
+  const { role } = useAuth()
+  const canAmendPhone = role === 'super_admin' || role === 'clinic_admin'
 
   useEffect(() => {
     if (open) {
@@ -79,16 +83,6 @@ export function EditUserDialog({
       errs.username = 'Username is required'
     }
 
-    if (!form.phone.trim()) {
-      errs.phone = 'Phone is required'
-    } else {
-      const cleanPhone = form.phone.replace(/[\s\-()]/g, '')
-      const indianPhoneRegex = /^(?:\+91|91|0)?[6-9]\d{9}$/
-      if (!indianPhoneRegex.test(cleanPhone)) {
-        errs.phone = 'Please enter a valid Indian mobile number (e.g. +91 98765 43210 or 9876543210)'
-      }
-    }
-
     const ageNum = Number(form.age)
     if (!form.age || Number.isNaN(ageNum) || ageNum < 1 || ageNum > 130) {
       errs.age = 'Age must be between 1 and 130'
@@ -102,7 +96,6 @@ export function EditUserDialog({
     if (e) e.preventDefault()
     if (!validate()) return
 
-    const cleanPhone = form.phone.replace(/[\s\-()]/g, '')
     const goals = form.healthGoalsInput
       .split(',')
       .map((s) => s.trim())
@@ -110,7 +103,6 @@ export function EditUserDialog({
 
     const payload: UpdateUserPayload = {
       username: form.username.trim(),
-      phone: cleanPhone,
       age: Number(form.age),
       gender: form.gender,
       healthGoals: goals,
@@ -204,17 +196,19 @@ export function EditUserDialog({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="edit-phone">Phone Number *</Label>
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor="edit-phone">Phone Number</Label>
+              {canAmendPhone && <AmendPhoneDialog user={user} />}
+            </div>
             <Input
               id="edit-phone"
-              autoComplete="off"
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              placeholder="+91 98765 43210"
+              disabled
+              value={user.phone || 'N/A'}
+              className="bg-muted text-muted-foreground cursor-not-allowed"
             />
-            {errors.phone && (
-              <p className="text-xs text-destructive">{errors.phone}</p>
-            )}
+            <p className="text-[11px] text-muted-foreground">
+              Mobile number changes require admin step-up verification via Amend Number.
+            </p>
           </div>
 
           <div className="space-y-1.5">

@@ -6,6 +6,7 @@ import {
   UpdateUserPayload,
   OnboardUserPayload,
   ChangePasswordPayload,
+  AmendPhonePayload,
 } from '@/lib/services/user.service'
 import { queryKeys } from '@/lib/query-keys'
 import { toast } from 'sonner'
@@ -196,5 +197,45 @@ export function useDeleteUser() {
     onError: (err: any) => {
       toast.error(extractApiError(err, 'Failed to delete user'))
     },
+  })
+}
+
+export function useAdminUserStepUp() {
+  return useMutation({
+    mutationFn: (password: string) => userService.stepUpAdmin(password),
+  })
+}
+
+export function useAmendUserPhone(userId: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      payload,
+      stepUpToken,
+    }: {
+      payload: AmendPhonePayload
+      stepUpToken: string
+    }) => userService.amendPhone(userId, payload, stepUpToken),
+    onSuccess: (data) => {
+      qc.invalidateQueries({ queryKey: queryKeys.users.all() })
+      qc.invalidateQueries({ queryKey: queryKeys.users.detail(userId) })
+      qc.invalidateQueries({ queryKey: queryKeys.users.phoneHistory(userId) })
+      toast.success(
+        data.message ||
+          'Mobile number updated. Ask the member to log out and sign in again with the new number via OTP.',
+      )
+    },
+    onError: (err: any) => {
+      toast.error(extractApiError(err, 'Failed to amend mobile number'))
+    },
+  })
+}
+
+export function useUserPhoneHistory(userId: string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.users.phoneHistory(userId),
+    queryFn: () => userService.getPhoneHistory(userId),
+    select: (data) => data.history,
+    enabled: !!userId && enabled,
   })
 }

@@ -144,6 +144,26 @@ export interface ChangePasswordPayload {
   newPassword: string
 }
 
+export interface AmendPhonePayload {
+  phone: string
+  reason: string
+}
+
+export interface PhoneChangeAuditEntry {
+  _id?: string
+  id?: string
+  userId: string
+  oldPhone: string
+  newPhone: string
+  method: 'ADMIN_OVERRIDE' | 'USER_OTP'
+  verificationMode: 'ADMIN_IDENTITY_VERIFIED' | 'OTP_DUAL' | 'OTP_NEW_ONLY'
+  actorId: string
+  actorRole: string
+  reason: string
+  ipAddress?: string
+  createdAt: string
+}
+
 export interface UserReport {
   id: string
   title: string
@@ -321,6 +341,33 @@ export const userService = {
   changePassword: async (payload: ChangePasswordPayload) => {
     const { data } = await apiClient.patch('/users/me/password', payload)
     return data as { message: string }
+  },
+
+  stepUpAdmin: async (password: string): Promise<{ stepUpToken: string; expiresIn: string }> => {
+    const { data } = await apiClient.post('/users/admin/step-up', { password })
+    return data as { stepUpToken: string; expiresIn: string }
+  },
+
+  amendPhone: async (
+    userId: string,
+    payload: AmendPhonePayload,
+    stepUpToken: string,
+  ): Promise<{ message: string; user: User; audit: PhoneChangeAuditEntry }> => {
+    const { data } = await apiClient.patch(
+      `/users/${userId}/phone/admin`,
+      payload,
+      { headers: { 'X-Step-Up-Token': stepUpToken } },
+    )
+    return {
+      message: data?.message || 'Mobile number amended successfully',
+      user: normalizeUser(data?.user ?? data?.data ?? data),
+      audit: data?.audit,
+    }
+  },
+
+  getPhoneHistory: async (userId: string): Promise<{ history: PhoneChangeAuditEntry[] }> => {
+    const { data } = await apiClient.get(`/users/${userId}/phone-history`)
+    return { history: Array.isArray(data?.history) ? data.history : [] }
   },
 
   delete: async (id: string): Promise<{ message: string }> => {
