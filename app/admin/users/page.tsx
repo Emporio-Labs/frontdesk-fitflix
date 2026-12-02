@@ -513,13 +513,15 @@ export default function UsersPage() {
       errors.email = 'Invalid email format'
     }
     
-    if (!memberForm.phone.trim()) {
-      errors.phone = 'Phone is required'
-    } else {
-      const cleanPhone = memberForm.phone.replace(/[\s\-()]/g, '')
-      const indianPhoneRegex = /^(?:\+91|91|0)?[6-9]\d{9}$/
-      if (!indianPhoneRegex.test(cleanPhone)) {
-        errors.phone = 'Please enter a valid Indian mobile number (e.g. +91 98765 43210 or 9876543210)'
+    if (!editingUser) {
+      if (!memberForm.phone.trim()) {
+        errors.phone = 'Phone is required'
+      } else {
+        const cleanPhone = memberForm.phone.replace(/[\s\-()]/g, '')
+        const indianPhoneRegex = /^(?:\+91|91|0)?[6-9]\d{9}$/
+        if (!indianPhoneRegex.test(cleanPhone)) {
+          errors.phone = 'Please enter a valid Indian mobile number (e.g. +91 98765 43210 or 9876543210)'
+        }
       }
     }
 
@@ -559,7 +561,7 @@ export default function UsersPage() {
         await updateUser.mutateAsync({
           id: editingUser._id,
           payload: {
-            username: memberForm.username, phone: cleanPhone, age: Number(memberForm.age), gender: memberForm.gender, healthGoals,
+            username: memberForm.username, age: Number(memberForm.age), gender: memberForm.gender, healthGoals,
             ...(!isSingleLocation && homeClubChanged ? { homeClubId } : {}),
           },
         })
@@ -751,8 +753,20 @@ export default function UsersPage() {
                       </div>
                     )}
                     <div>
-                      <label className="text-sm font-medium">Phone *</label>
-                      <Input autoComplete="off" value={memberForm.phone} onChange={(e) => setMemberForm({ ...memberForm, phone: e.target.value })} placeholder="+91 98765 43210" />
+                      <label className="text-sm font-medium">Phone {editingUser ? '' : '*'}</label>
+                      <Input
+                        autoComplete="off"
+                        disabled={Boolean(editingUser)}
+                        value={memberForm.phone}
+                        onChange={(e) => setMemberForm({ ...memberForm, phone: e.target.value })}
+                        placeholder="+91 98765 43210"
+                        className={editingUser ? 'bg-muted text-muted-foreground cursor-not-allowed' : undefined}
+                      />
+                      {editingUser && (
+                        <p className="text-[11px] text-muted-foreground mt-1">
+                          To change a member&apos;s phone number, open their profile page and use Amend Number.
+                        </p>
+                      )}
                       {memberFormErrors.phone && <p className="text-xs text-red-500 mt-1">{memberFormErrors.phone}</p>}
                     </div>
                     {!editingUser && (

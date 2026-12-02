@@ -10,6 +10,7 @@ export const queryKeys = {
       ['users', id, 'progress-photos', 'compare', dateA, dateB, pose ?? 'all'] as const,
     agenda: (id: string, from?: string, to?: string) =>
       ['users', id, 'agenda', from ?? '', to ?? ''] as const,
+    phoneHistory: (id: string) => ['users', id, 'phone-history'] as const,
   },
   admins: {
     all: () => ['admins'] as const,
