@@ -9,6 +9,7 @@ import {
   IconBarbell,
   IconDotsVertical,
   IconFlag,
+  IconFileTypePdf,
   IconFlame,
   IconLock,
   IconPaperclip,
@@ -20,6 +21,7 @@ import {
   IconTrophy,
   IconVolume,
 } from '@tabler/icons-react'
+import { MealLogCard } from '@/components/chat/meal-log-card'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -95,6 +97,15 @@ export const REACTION_CONFIG: Record<string, { label: string; icon: React.Compon
   muscle: { label: 'Strong', icon: IconBarbell },
   trophy: { label: 'Trophy', icon: IconTrophy },
   thumbs_up: { label: 'Thumbs Up', icon: IconThumbUp },
+}
+
+/** PDF reports in chat: the backend accepts up to 5 MB (Phase 2 US-A-03). */
+const MAX_PDF_BYTES = 5 * 1024 * 1024
+
+function formatBytes(bytes?: number): string {
+  if (!bytes || bytes <= 0) return 'PDF'
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
 export function formatDuration(seconds?: number): string {
@@ -274,15 +285,25 @@ export function ChatThread({ conversation, me, onBack }: ChatThreadProps) {
     if (!file || !conversation.canSend) return
     e.target.value = ''
 
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name)
     let kind = 'image'
-    if (file.type.startsWith('video/')) kind = 'video'
+    if (isPdf) kind = 'file'
+    else if (file.type.startsWith('video/')) kind = 'video'
     else if (file.type.startsWith('audio/')) kind = 'audio'
+    const mimeType = isPdf
+      ? 'application/pdf'
+      : file.type || (kind === 'video' ? 'video/mp4' : 'image/jpeg')
+
+    if (isPdf && file.size > MAX_PDF_BYTES) {
+      toast.error('PDF reports can be up to 5 MB.')
+      return
+    }
 
     setIsUploading(true)
     try {
       const presign = await chatService.presignMedia(conversation.id, {
         fileName: file.name,
-        mimeType: file.type || (kind === 'video' ? 'video/mp4' : 'image/jpeg'),
+        mimeType,
         byteSize: file.size,
         kind,
       })
@@ -291,7 +312,7 @@ export function ChatThread({ conversation, me, onBack }: ChatThreadProps) {
         method: 'PUT',
         body: file,
         headers: {
-          'Content-Type': file.type || (kind === 'video' ? 'video/mp4' : 'image/jpeg'),
+          'Content-Type': mimeType,
         },
       })
       if (!uploadRes.ok) {
@@ -310,8 +331,9 @@ export function ChatThread({ conversation, me, onBack }: ChatThreadProps) {
         media: {
           s3Key: presign.s3Key,
           url: presign.downloadUrl,
-          mimeType: presign.mimeType,
+          mimeType,
           byteSize: file.size,
+          ...(isPdf ? { fileName: file.name } : {}),
         },
       })
     } catch (err: any) {
@@ -438,7 +460,7 @@ export function ChatThread({ conversation, me, onBack }: ChatThreadProps) {
             type="file"
             ref={fileInputRef}
             className="hidden"
-            accept="image/*,video/*,audio/*"
+            accept="image/*,video/*,audio/*,application/pdf"
             onChange={handleFileSelect}
           />
           <Button
@@ -599,9 +621,27 @@ export function MessageBubble({
                       </div>
                       <audio src={message.media.url} controls preload="metadata" className="h-8 w-full mt-1" />
                     </div>
+                  ) : message.media.mimeType === 'application/pdf' ? (
+                    <a
+                      href={message.media.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2.5 rounded-xl bg-background/60 p-2.5 text-foreground border border-border/50 min-w-[220px] hover:bg-background/80 transition-colors"
+                    >
+                      <IconFileTypePdf className="size-8 shrink-0 text-red-600" />
+                      <span className="flex min-w-0 flex-col">
+                        <span className="truncate text-xs font-semibold">
+                          {message.media.fileName || 'PDF document'}
+                        </span>
+                        <span className="text-[11px] text-muted-foreground">
+                          {formatBytes(message.media.byteSize)} · Open
+                        </span>
+                      </span>
+                    </a>
                   ) : null}
                 </div>
               )}
+              {message.kind === 'meal_log' && <MealLogCard payload={message.payload} mine={mine} />}
               {message.body && <p className="whitespace-pre-wrap break-words">{message.body}</p>}
               <p
                 className={cn(

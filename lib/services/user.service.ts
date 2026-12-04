@@ -93,6 +93,8 @@ export interface User {
   onboarded?: boolean
   /** The member's home branch (a `Location._id`), or null when unassigned. */
   homeClubId?: string | null
+  /** In-gym ("offline", the default) or online member (US-MB-10). */
+  memberType?: MemberType
   createdAt: string
   updatedAt: string
   onboardingStatus?: UserOnboardingSummary
@@ -100,6 +102,14 @@ export interface User {
   healthGoalsSnapshot?: HealthGoalsSnapshot
   reports?: MedicalReport[]
   expertAppointments?: ExpertAppointment[]
+}
+
+/** US-MB-10: an online member can't book in-gym slots, classes or PT. */
+export type MemberType = 'offline' | 'online'
+
+export const MEMBER_TYPE_LABELS: Record<MemberType, string> = {
+  offline: 'In-gym member',
+  online: 'Online member',
 }
 
 export interface CreateUserPayload {
@@ -115,6 +125,7 @@ export interface CreateUserPayload {
   address?: string
   /** Home branch (a `Location._id`). */
   homeClubId?: string | null
+  memberType?: MemberType
 }
 
 export interface UpdateUserPayload {
@@ -128,6 +139,8 @@ export interface UpdateUserPayload {
   address?: string
   /** Move the member to another home branch; null clears it. */
   homeClubId?: string | null
+  /** Online members can't book in-gym slots, classes or PT (US-MB-10). */
+  memberType?: MemberType
 }
 
 export interface OnboardUserPayload {
@@ -223,6 +236,7 @@ function normalizeUser(raw: any): User {
     gender: String(raw?.gender || ''),
     healthGoals: Array.isArray(raw?.healthGoals) ? raw.healthGoals.map(String) : [],
     homeClubId: raw?.homeClubId || raw?.homeLocationId ? String(raw.homeClubId || raw.homeLocationId) : null,
+    memberType: raw?.memberType === 'online' ? 'online' : 'offline',
     createdAt: String(raw?.createdAt || ''),
     updatedAt: String(raw?.updatedAt || raw?.createdAt || ''),
     assignedTrainer: raw?.assignedTrainer ?? undefined,

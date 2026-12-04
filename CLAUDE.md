@@ -245,3 +245,20 @@ Staff never just "mark contacted": every call, WhatsApp or visit opens **"What h
 - Trainers: `Trainer.canAccessLeads` (admin switch on /admin/trainers, returned at login as
   `user.canAccessLeads`). Without it they can add a referral lead but get 403 on everything else.
 - `lib/server/leads-store.ts` and `app/api/leads/*` are an old local store/proxy and unused by these pages.
+
+---
+
+## App Analytics / PostHog (added, AN-06)
+
+- `/admin/analytics/posthog` ("App Analytics" in the Insights nav) embeds a PostHog **shared dashboard** in an iframe.
+- Env (Vercel, build time): `NEXT_PUBLIC_POSTHOG_DASHBOARD_URL=https://us.posthog.com/shared/<token>` (or `eu.posthog.com`).
+  In PostHog: open the dashboard → Share → "Share dashboard publicly" → copy the link. Redeploy after setting it.
+- `lib/posthog-dashboard.ts` validates the URL (https only) and adds PostHog's `embedded` flag.
+- `next.config.mjs` adds `frame-src 'self'` + PostHog's US/EU app hosts + the configured URL's origin to both CSP blocks.
+- The data comes from the backend forwarding consented, FX-11-redacted behaviour events to PostHog (B-03, `POSTHOG_API_KEY`/`POSTHOG_HOST` on the API).
+
+## Member type (added, MB-10)
+
+`User.memberType`: `'offline'` (in-gym, default) or `'online'`. Set on the member form (Users page), shown as an "Online"
+tag in the members table and on the profile. The API answers 403 "This feature is available for In-Gym Members only."
+when an online member (or the desk on their behalf) books a gym slot / service, an in-person class or in-person PT.

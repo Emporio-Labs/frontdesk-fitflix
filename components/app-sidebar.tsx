@@ -23,6 +23,7 @@ import {
   IconCreditCard,
   IconBarbell,
   IconActivity,
+  IconChartDots,
   IconSalad,
   IconFileInvoice,
   IconTemplate,
@@ -108,6 +109,7 @@ const navGroups = [
     items: [
       { title: "Concierge Alerts", url: "/admin/alerts", icon: IconBellRinging },
       { title: "Funnels & Drop-offs", url: "/admin/analytics/funnels", icon: IconActivity },
+      { title: "App Analytics", url: "/admin/analytics/posthog", icon: IconChartDots },
       { title: "Promotions", url: "/admin/promotions", icon: IconSpeakerphone },
       { title: "App Copy", url: "/admin/content", icon: IconArticle },
       { title: "DNA Testing", url: "/admin/dna", icon: IconDna },

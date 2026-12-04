@@ -48,6 +48,8 @@ export interface ChatMedia {
   durationSeconds?: number
   width?: number
   height?: number
+  /** Shown for documents (PDF reports), e.g. "Blood report.pdf". */
+  fileName?: string
 }
 
 export interface ChatMessage {
@@ -65,7 +67,8 @@ export interface ChatMessage {
   /** Client-only: an optimistic bubble that has not been confirmed yet. */
   pending?: boolean
   failed?: boolean
-  kind?: 'text' | 'activity_card' | 'image' | 'video' | 'audio' | 'exercise_share'
+  /** `meal_log`: a member's shared meal (US-TN-09); `payload` is the card. */
+  kind?: 'text' | 'activity_card' | 'image' | 'video' | 'audio' | 'exercise_share' | 'file' | 'meal_log'
   payload?: Record<string, any>
   media?: ChatMedia
   reactions?: ChatReaction[]
@@ -209,12 +212,12 @@ export const chatService = {
       `/chat/conversations/${conversationId}/media/presign`,
       params
     )
+    // The backend returns only these; the file's type comes from the file.
     return data as {
       uploadUrl: string
       downloadUrl: string
       s3Key: string
-      mimeType: string
-      kind: string
+      url: string
     }
   },
   markRead: async (conversationId: string) => {
