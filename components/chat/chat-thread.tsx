@@ -21,6 +21,7 @@ import {
   IconTrophy,
   IconVolume,
 } from '@tabler/icons-react'
+import { MealLogCard } from '@/components/chat/meal-log-card'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -640,6 +641,7 @@ export function MessageBubble({
                   ) : null}
                 </div>
               )}
+              {message.kind === 'meal_log' && <MealLogCard payload={message.payload} mine={mine} />}
               {message.body && <p className="whitespace-pre-wrap break-words">{message.body}</p>}
               <p
                 className={cn(
