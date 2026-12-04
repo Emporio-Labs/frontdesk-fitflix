@@ -1,4 +1,18 @@
 /** @type {import('next').NextConfig} */
+// AN-06: PostHog shared dashboards may be framed. The configured dashboard's
+// origin plus PostHog's cloud app hosts (US / EU).
+const posthogFrameOrigins = new Set(['https://us.posthog.com', 'https://eu.posthog.com', 'https://app.posthog.com'])
+try {
+  const raw = process.env.NEXT_PUBLIC_POSTHOG_DASHBOARD_URL?.trim()
+  if (raw) {
+    const u = new URL(raw)
+    if (u.protocol === 'https:') posthogFrameOrigins.add(u.origin)
+  }
+} catch {
+  // a bad URL is reported on the page itself; don't break the build
+}
+const POSTHOG_FRAME_SRC = [...posthogFrameOrigins].join(' ')
+
 const nextConfig = {
   images: {
     unoptimized: true,
@@ -32,6 +46,8 @@ const nextConfig = {
               "connect-src 'self' http://localhost:3000 https:",
               "media-src 'self' blob:",
               "frame-ancestors 'none'",
+              // AN-06: the PostHog shared dashboard on /admin/analytics/posthog.
+              `frame-src 'self' ${POSTHOG_FRAME_SRC}`,
             ].join('; '),
           },
         ],
@@ -57,6 +73,8 @@ const nextConfig = {
               // wss: required for ZEGOCLOUD real-time signalling (accesshub/weblogger sockets on *.coolbcloud.com / coolzcloud.com / coolgcloud.com). https: does NOT cover the wss: scheme.
               "connect-src 'self' http://localhost:3000 ws://localhost:3000 https: wss: https://*.zego.im wss://*.zego.im https://*.coolzcloud.com wss://*.coolzcloud.com https://*.coolbcloud.com wss://*.coolbcloud.com https://*.coolgcloud.com wss://*.coolgcloud.com",
               "frame-ancestors 'none'",
+              // AN-06: the PostHog shared dashboard on /admin/analytics/posthog.
+              `frame-src 'self' ${POSTHOG_FRAME_SRC}`,
             ].join('; '),
           },
         ],
