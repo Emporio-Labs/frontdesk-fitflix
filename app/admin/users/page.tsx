@@ -32,7 +32,7 @@ import { useUsers, useCreateUser, useUpdateUser, useDeleteUser } from '@/hooks/u
 import { useAdmins, useCreateAdmin, useUpdateAdmin, useDeleteAdmin } from '@/hooks/use-admins'
 import { useMemberships } from '@/hooks/use-memberships'
 import { useMembershipPlans } from '@/hooks/use-membership-plans'
-import { User, CreateUserPayload } from '@/lib/services/user.service'
+import { User, CreateUserPayload, MEMBER_TYPE_LABELS, type MemberType } from '@/lib/services/user.service'
 import { Admin } from '@/lib/services/admin.service'
 import { StatusBadge } from '@/components/status-badge'
 import { UserDetailsDialog } from '@/components/users/user-details-dialog'
@@ -59,6 +59,7 @@ type MemberFormState = {
   gender: string
   healthGoalsInput: string
   homeClubId: string
+  memberType: MemberType
 }
 
 function defaultMemberForm(homeClubId = NO_HOME_CLUB): MemberFormState {
@@ -71,6 +72,7 @@ function defaultMemberForm(homeClubId = NO_HOME_CLUB): MemberFormState {
     gender: 'Male',
     healthGoalsInput: '',
     homeClubId,
+    memberType: 'offline',
   }
 }
 
@@ -193,7 +195,8 @@ export default function UsersPage() {
         memberForm.age !== String(editingUser.age ?? '') ||
         memberForm.gender !== (editingUser.gender || 'Male') ||
         memberForm.healthGoalsInput !== (editingUser.healthGoals?.join(', ') || '') ||
-        memberForm.homeClubId !== (editingUser.homeClubId || NO_HOME_CLUB)
+        memberForm.homeClubId !== (editingUser.homeClubId || NO_HOME_CLUB) ||
+        memberForm.memberType !== (editingUser.memberType || 'offline')
       )
     }
     return Boolean(
@@ -546,6 +549,7 @@ export default function UsersPage() {
       password: '', age: String(user.age ?? ''), gender: user.gender,
       healthGoalsInput: user.healthGoals.join(', '),
       homeClubId: user.homeClubId || NO_HOME_CLUB,
+      memberType: user.memberType || 'offline',
     })
     setIsMemberDialogOpen(true)
   }
@@ -558,11 +562,13 @@ export default function UsersPage() {
     try {
       if (editingUser) {
         const homeClubChanged = homeClubId !== (editingUser.homeClubId || null)
+        const memberTypeChanged = memberForm.memberType !== (editingUser.memberType || 'offline')
         await updateUser.mutateAsync({
           id: editingUser._id,
           payload: {
             username: memberForm.username, age: Number(memberForm.age), gender: memberForm.gender, healthGoals,
             ...(!isSingleLocation && homeClubChanged ? { homeClubId } : {}),
+            ...(memberTypeChanged ? { memberType: memberForm.memberType } : {}),
           },
         })
       } else {
@@ -572,6 +578,7 @@ export default function UsersPage() {
           age: Number(memberForm.age),
           gender: memberForm.gender,
           healthGoals,
+          memberType: memberForm.memberType,
         }
         if (memberForm.email.trim()) {
           payload.email = memberForm.email.trim()
@@ -818,6 +825,20 @@ export default function UsersPage() {
                         )}
                       </div>
                     )}
+                    <div>
+                      <label className="text-sm font-medium">Member type</label>
+                      <Select value={memberForm.memberType} onValueChange={(v) => setMemberForm({ ...memberForm, memberType: v as MemberType })}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="offline">{MEMBER_TYPE_LABELS.offline}</SelectItem>
+                          <SelectItem value="online">{MEMBER_TYPE_LABELS.online}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Online members can&apos;t book gym slots, in-person classes or in-person PT.
+                      </p>
+                      {memberFormErrors.memberType && <p className="text-xs text-red-500 mt-1">{memberFormErrors.memberType}</p>}
+                    </div>
                     <div>
                       <label className="text-sm font-medium">Health Goals (comma-separated)</label>
                       <Input value={memberForm.healthGoalsInput} onChange={(e) => setMemberForm({ ...memberForm, healthGoalsInput: e.target.value })} placeholder="Build muscle, Improve stamina" />
@@ -1125,6 +1146,11 @@ export default function UsersPage() {
                               >
                                 {user.username}
                               </button>
+                              {user.memberType === 'online' && (
+                                <span className="ml-1.5 inline-flex items-center rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-medium text-sky-700 align-middle dark:bg-sky-900/40 dark:text-sky-300">
+                                  Online
+                                </span>
+                              )}
                               {!isSingleLocation && (
                                 <span className={cn('block text-[11px] font-normal truncate', user.homeClubId ? 'text-muted-foreground' : 'text-amber-600')}>
                                   {user.homeClubId ? (locationNameById.get(user.homeClubId) ?? 'Unknown branch') : 'No home club'}

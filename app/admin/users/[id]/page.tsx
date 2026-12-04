@@ -449,6 +449,15 @@ export default function UserDetailPage() {
                   <p className="font-medium">{user.age || 'N/A'}</p>
                 </div>
                 <div>
+                  <p className="text-sm text-gray-500">Member type</p>
+                  <p className="font-medium">
+                    {user.memberType === 'online' ? 'Online member' : 'In-gym member'}
+                  </p>
+                  {user.memberType === 'online' && (
+                    <p className="text-xs text-muted-foreground">No gym slots, in-person classes or in-person PT</p>
+                  )}
+                </div>
+                <div>
                   <p className="text-sm text-gray-500">Created</p>
                   <p className="font-medium">{user.createdAt}</p>
                 </div>
