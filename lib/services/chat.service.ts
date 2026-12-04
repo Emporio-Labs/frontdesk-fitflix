@@ -48,6 +48,8 @@ export interface ChatMedia {
   durationSeconds?: number
   width?: number
   height?: number
+  /** Shown for documents (PDF reports), e.g. "Blood report.pdf". */
+  fileName?: string
 }
 
 export interface ChatMessage {
@@ -209,12 +211,12 @@ export const chatService = {
       `/chat/conversations/${conversationId}/media/presign`,
       params
     )
+    // The backend returns only these; the file's type comes from the file.
     return data as {
       uploadUrl: string
       downloadUrl: string
       s3Key: string
-      mimeType: string
-      kind: string
+      url: string
     }
   },
   markRead: async (conversationId: string) => {
