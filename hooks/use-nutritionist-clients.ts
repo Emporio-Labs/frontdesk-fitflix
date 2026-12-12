@@ -1,3 +1,5 @@
+import { useAuth } from '@/hooks/use-auth'
+import { isBackendAdmin } from '@/lib/rbac'
 import { useQuery } from '@tanstack/react-query'
 import {
   nutritionistBookingService,
@@ -7,10 +9,14 @@ import { queryKeys } from '@/lib/query-keys'
 
 /**
  * Returns the list of members assigned to the signed-in nutritionist.
- * Calls GET /nutritionist/me/members (FX-06.1).
+ * Calls GET /nutritionist/me/members (FX-06.1), which the backend allows for
+ * nutritionists and admins only; disabled for every other role.
  */
 export function useMyNutritionistClients() {
+  const { user } = useAuth()
+  const role = user?.role
   return useQuery({
+    enabled: role === 'nutritionist' || isBackendAdmin(role),
     queryKey: queryKeys.nutritionists.myClients(),
     queryFn: async () => {
       const res = await nutritionistBookingService.getMyClients()

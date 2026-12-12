@@ -163,6 +163,17 @@ export const EXPERT_SELF_SERVICE_ROLES: UserRole[] = [
   'sports_scientist',
 ]
 
+/**
+ * Dashboard roles the backend signs in as `admin` (see the role map in
+ * app/login/page.tsx). Admin-only endpoints such as GET /bookings refuse every
+ * other role with 403, so queries against them must not run for anyone else.
+ */
+export const BACKEND_ADMIN_ROLES: UserRole[] = ['super_admin', 'clinic_admin']
+
+export function isBackendAdmin(role: UserRole | null | undefined): boolean {
+  return !!role && BACKEND_ADMIN_ROLES.includes(role)
+}
+
 export function hasPermission(role: UserRole, resource: string, action: string): boolean {
   const permissions = ROLE_PERMISSIONS[role]
   return permissions.some(p => p.resource === resource && p.action === action)

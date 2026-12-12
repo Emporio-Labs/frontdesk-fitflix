@@ -1,3 +1,5 @@
+import { useAuth } from '@/hooks/use-auth'
+import { isBackendAdmin } from '@/lib/rbac'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   bookingService,
@@ -8,11 +10,18 @@ import {
 import { queryKeys } from '@/lib/query-keys'
 import { toast } from 'sonner'
 
+/**
+ * All bookings. GET /bookings is admin-only on the backend, so the query only
+ * runs for admin roles; for anyone else it stays disabled (data undefined,
+ * isLoading false) instead of drawing a 403 on every page load.
+ */
 export function useBookings() {
+  const { user } = useAuth()
   return useQuery({
     queryKey: queryKeys.bookings.all(),
     queryFn: bookingService.getAll,
     select: (data) => data.bookings,
+    enabled: isBackendAdmin(user?.role),
   })
 }
 
