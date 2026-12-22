@@ -717,7 +717,17 @@ export default function ConciergeAlertsPage() {
                     <CardContent className="p-4 sm:p-5">
                       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                         <div className="space-y-1">
-                          <p className="font-bold text-sm text-foreground">{lead.name}</p>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="font-bold text-sm text-foreground">{lead.name}</p>
+                            {lead.tags?.includes('existing-member') && (
+                              <Badge
+                                variant="outline"
+                                className="text-[10px] font-medium border-blue-500/40 bg-blue-500/10 text-blue-700 dark:text-blue-300"
+                              >
+                                Existing Member
+                              </Badge>
+                            )}
+                          </div>
                           <p className="text-xs text-muted-foreground">{lead.phone} • Plan: {plan}</p>
                           {lead.notes && (
                             <p className="text-xs text-muted-foreground mt-2 bg-muted/30 p-2 rounded border">
